@@ -1,103 +1,151 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  // Digital clock
+  const [time, setTime] = useState<string>("00:00:00");
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+  // update jam setiap 1 detik
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const seconds = String(now.getSeconds()).padStart(2, "0");
+      setTime(`${hours}:${minutes}:${seconds}`);
+    }, 1000);
+
+    return () => clearInterval(interval); // cleanup
+  }, []);
+
+  // Stopwatch
+  const [isRunning, setIsRunning] = useState(false);
+  const [elapsedTime, setElapsedTime] = useState(0); // total waktu dalam milisecond
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [laps, setLaps] = useState<number[]>([]);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+
+    if (isRunning) {
+      // simpan waktu mulai (dikurangi elapsedtime biar bisa resume)
+      if (startTime === null) setStartTime(Date.now() - elapsedTime);
+
+      interval = setInterval(() => {
+        if (startTime !== null) {
+          setElapsedTime(Date.now() - startTime);
+        }
+      }, 100); // update tiap 100ms biar smooth
+    }
+    return () => clearInterval(interval);
+  }, [isRunning, startTime]);
+
+  //Format waktu: mm:ss:ms
+  const formatTime = (time: number) => {
+    const minutes = String(Math.floor(time / 60000)).padStart(2, "0");
+    const seconds = String(Math.floor((time % 60000) / 1000)).padStart(2, "0");
+    const milliseconds = String(Math.floor((time % 1000) / 10)).padStart(
+      2,
+      "0"
+    );
+    return `${minutes}:${seconds}:${milliseconds}`;
+  };
+
+  const handleStartPause = () => {
+    if (isRunning) {
+      setIsRunning(false);
+    } else {
+      setIsRunning(true);
+      setStartTime(Date.now() - elapsedTime);
+    }
+  };
+
+  const handleReset = () => {
+    setIsRunning(false);
+    setElapsedTime(0);
+    setStartTime(null);
+    setLaps([]);
+  };
+
+  const handleLap = () => {
+    if (isRunning) {
+      setLaps((prev) => [elapsedTime, ...prev]); // tambahkan lap diatas
+    }
+  };
+
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-900 dark:to-gray-800">
+      <div className="w-full max-w-2xl p-6 space-y-8">
+        {/* Branding Title */}
+        <h1 className="text-3xl text-center md:text-4xl font-extrabold text-gray-900 dark:text-white tracking-wide">
+          HNB Clock & Stopwatch
+        </h1>
+
+        {/* Digital Clock */}
+        <section className="flex flex-col items-center justify-center rounded-2xl shadow-lg bg-white/80 dark:bg-gray-800/80 backdrop-blur p-8">
+          <h1 className="text-xl font-medium mb-4 text-gray-700 dark:text-gray-300 tracking-wide uppercase">
+            Digital Clock
+          </h1>
+          <div className="text-6xl font-extrabold tracking-widest text-gray-900 dark:text-white drop-shadow-sm">
+            {time}
+          </div>
+        </section>
+
+        {/* Stopwatch */}
+        <section className="flex flex-col items-center justify-center rounded-2xl shadow-lg bg-white/80 dark:bg-gray-800/80 backdrop-blur p-8">
+          <h1 className="text-xl font-medium mb-4 text-gray-700 dark:text-gray-300 tracking-wide uppercase">
+            Stopwatch
+          </h1>
+          <div className="text-5xl font-extrabold text-gray-900 dark:text-white mb-8 drop-shadow-sm tracking-wider">
+            {formatTime(elapsedTime)}
+          </div>
+
+          {/* Buttons */}
+          <div className="flex gap-4">
+            <button
+              onClick={handleStartPause}
+              className={`px-6 py-2.5 rounded-xl text-white font-semibold shadow-md active:scale-95 transition ${
+                isRunning
+                  ? "bg-yellow-500 hover:bg-yellow-600"
+                  : "bg-blue-500 hover:bg-blue-600"
+              }`}
+            >
+              {isRunning ? "Pause" : "Start"}
+            </button>
+
+            <button
+              onClick={handleLap}
+              disabled={!isRunning}
+              className="px-6 py-2.5 rounded-xl bg-green-400 text-white font-semibold shadow-md hover:bg-green-500 active:scale-95 transition disabled:opacity-40"
+            >
+              Lap
+            </button>
+
+            <button
+              onClick={handleReset}
+              className="px-6 py-2.5 rounded-xl bg-gray-300 text-gray-800 font-semibold shadow-md hover:bg-gray-400 active:scale-95 transition"
+            >
+              Reset
+            </button>
+          </div>
+
+          {/* Lap Times */}
+          {laps.length > 0 && (
+            <div className="w-full max-h-60 mt-5 overflow-y-auto space-y-2 text-gray-800 dark:text-gray-200">
+              {laps.map((lap, index) => (
+                <div
+                  key={index}
+                  className="flex justify-between px-4 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                >
+                  <span className="font-medium">Lap {laps.length - index}</span>
+                  <span className="font-mono">{formatTime(lap)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }
